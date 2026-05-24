@@ -1,21 +1,28 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { PrismaClient } from '@prisma/client';
+import prisma from './prisma';
+import type { Prisma } from '../prisma/generated/prisma/client';
 
-const prisma = new PrismaClient();
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'; // Change in production
 const JWT_EXPIRES_IN = '7d';
 
-export async function hashPassword(password) {
+export async function hashPassword(password: string): Promise<string> {
   const salt = await bcrypt.genSalt(10);
   return bcrypt.hash(password, salt);
 }
 
-export async function comparePassword(password, hashedPassword) {
+export async function comparePassword(
+  password: string,
+  hashedPassword: string
+): Promise<boolean> {
   return bcrypt.compare(password, hashedPassword);
 }
 
-export function generateToken(user) {
+export function generateToken(user: {
+  id: string;
+  email: string;
+  role: string;
+}): string {
   return jwt.sign(
     { userId: user.id, email: user.email, role: user.role },
     JWT_SECRET,
@@ -23,7 +30,7 @@ export function generateToken(user) {
   );
 }
 
-export function verifyToken(token) {
+export function verifyToken(token: string): string | object | null {
   try {
     return jwt.verify(token, JWT_SECRET);
   } catch (error) {
@@ -31,14 +38,14 @@ export function verifyToken(token) {
   }
 }
 
-export async function getUserById(id) {
+export async function getUserById(id: string) {
   return prisma.user.findUnique({ where: { id } });
 }
 
-export async function getUserByEmail(email) {
+export async function getUserByEmail(email: string) {
   return prisma.user.findUnique({ where: { email } });
 }
 
-export async function createUser(data) {
+export async function createUser(data: Prisma.UserCreateInput) {
   return prisma.user.create({ data });
 }
