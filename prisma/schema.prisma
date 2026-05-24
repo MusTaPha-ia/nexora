@@ -1,0 +1,129 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  role          Role     @default(USER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  products      Product[]
+  downloads     Download[]
+  reviews       Review[]
+  blogPosts     BlogPost[]
+
+  @@index([email])
+}
+
+enum Role {
+  ADMIN
+  SELLER
+  USER
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  title         String
+  description   String?
+  price         Float    @default(0)
+  fileUrl       String   // URL to the file stored locally
+  seller        User     @relation(fields: [sellerId], references: [id])
+  sellerId      String
+  category      Category @relation(fields: [categoryId], references: [id])
+  categoryId    String
+  isFeatured    Boolean  @default(false)
+  downloadsCount Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  downloads     Download[]
+  reviews       Review[]
+  premiumListings PremiumListing[]
+
+  @@index([categoryId])
+  @@index([sellerId])
+}
+
+model Category {
+  id      String   @id @default(uuid())
+  name    String
+  slug    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+  affiliateLinks AffiliateLink[]
+}
+
+model Download {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String
+  downloadedAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
+
+model BlogPost {
+  id        String   @id @default(uuid())
+  title     String
+  content   String   // Markdown content
+  slug      String   @unique
+  author    User     @relation(fields: [authorId], references: [id])
+  authorId  String
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([slug])
+}
+
+model AffiliateLink {
+  id        String   @id @default(uuid())
+  title     String
+  url       String
+  description String?
+  category  Category @relation(fields: [categoryId], references: [id])
+  categoryId String
+  createdAt DateTime @default(now())
+}
+
+model PremiumListing {
+  id        String   @id @default(uuid())
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String
+  feePaid   Float    // amount paid for featuring
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
